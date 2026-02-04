@@ -1,6 +1,30 @@
-import Image from "next/image";
-import { http } from "./lib/api";
+import { http } from "@/lib/api";
 import Link from "next/link";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  CardDescription,
+} from "@/components/ui/card";
+import { ArrowUpRight, ArrowDownRight, TrendingUp } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+
+interface CoinData {
+  [key: string]: {
+    usd: number;
+    usd_24h_change: number;
+  };
+}
 
 const COINS_IDS_IMAGES: Record<string, string> = {
   bitcoin: "1",
@@ -10,55 +34,83 @@ const COINS_IDS_IMAGES: Record<string, string> = {
   solana: "4128",
 };
 
+const COINS = ["bitcoin", "ethereum", "dogecoin", "cardano", "solana"];
+
 export default async function Home() {
-  const data = await http(
-    "/simple/price?vs_currencies=usd&ids=bitcoin%2Cethereum%2Cdogecoin%2Ccardano%2Csolana&include_24hr_change=true",
+  const data: CoinData = await http(
+    `/simple/price?vs_currencies=usd&ids=${COINS.join(",")}&include_24hr_change=true`,
   );
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <h1 className="text-4xl font-bold text-zinc-900 dark:text-white sm:text-5xl">
-          Crypto Dashboard
+    <div className="container mx-auto py-10 px-4 md:px-0">
+      <header className="mb-8">
+        <h1 className="text-4xl font-bold tracking-tight flex items-center gap-2">
+          <TrendingUp className="h-8 w-8 text-primary" />
+          CryptoDash
         </h1>
-        <div className="mt-10 w-full">
-          {Object.entries(data).map(([key, value]) => (
-            <Link
-              key={key}
-              href={`/coins/${key}`}
-              className="mb-6 flex items-center justify-between rounded-lg border border-zinc-200 bg-zinc-100 p-4 dark:border-zinc-700 dark:bg-zinc-900"
-            >
-              <div className="flex items-center">
-                <Image
-                  src={`https://coin-images.coingecko.com/coins/images/${COINS_IDS_IMAGES[key]}/large/${key}.png`}
-                  alt={key}
-                  width={32}
-                  height={32}
-                  className="mr-4"
-                />
-                <span className="text-lg font-medium text-zinc-900 dark:text-white">
-                  {key.charAt(0).toUpperCase() + key.slice(1)}
-                </span>
-              </div>
-              <div className="text-right">
-                <span className="text-lg font-medium text-zinc-900 dark:text-white">
-                  ${value.usd.toLocaleString()}
-                </span>
-                <br />
-                <span
-                  className={`text-sm font-medium ${
-                    value.usd_24h_change >= 0
-                      ? "text-green-500"
-                      : "text-red-500"
-                  }`}
-                >
-                  {value.usd_24h_change.toFixed(2)}%
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </main>
+        <p className="text-muted-foreground mt-2">
+          Real-time USD prices and 24h change for a curated set of coins.
+        </p>
+      </header>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Market overview</CardTitle>
+          <CardDescription>Click a coin to see details.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead className="text-right">Price (USD)</TableHead>
+                <TableHead className="text-right">Change (24h)</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {COINS.map((id) => {
+                const coin = data[id];
+                const isPositive = coin.usd_24h_change > 0;
+
+                return (
+                  <TableRow key={id} className="cursor-pointer">
+                    <TableCell>
+                      <Link
+                        href={`/coins/${id}`}
+                        className=" font-bold capitalize text-sm text-primary hover:underline flex items-center gap-2"
+                      >
+                        <Avatar>
+                          <AvatarImage
+                            src={`https://coin-images.coingecko.com/coins/images/${COINS_IDS_IMAGES[id]}/large/${id}.png`}
+                          />
+                          <AvatarFallback>CN</AvatarFallback>
+                        </Avatar>
+                        {id}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="text-right font-mono">
+                      ${coin.usd.toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Badge
+                        variant={isPositive ? "high" : "low"}
+                        className="gap-1"
+                      >
+                        {isPositive ? (
+                          <ArrowUpRight size={14} />
+                        ) : (
+                          <ArrowDownRight size={14} />
+                        )}
+                        {coin.usd_24h_change.toFixed(2)}%
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -18,7 +18,9 @@ export async function http<T>(
   });
   if (!res.ok) {
     const errorBody = await res.text();
-    throw new Error(`HTTP error ${res.status}: ${errorBody}`);
+    const errorMessage = JSON.parse(errorBody)?.error || errorBody;
+
+    throw new Error(errorMessage);
   }
   return res.json();
 }
