@@ -17,8 +17,15 @@ export async function http<T>(
     cache: "no-store",
   });
   if (!res.ok) {
-    const errorBody = await res.text();
-    const errorMessage = JSON.parse(errorBody)?.error || errorBody;
+    let errorMessage = `HTTP Error ${res.status}`;
+
+    try {
+      const errorData = await res.json();
+      errorMessage =
+        errorData.error || errorData.status?.error_message || errorMessage;
+    } catch {
+      errorMessage = (await res.text()) || errorMessage;
+    }
 
     throw new Error(errorMessage);
   }
